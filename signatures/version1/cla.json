@@ -39,6 +39,14 @@
       "created_at": "2026-12-01T04:26:07Z",
       "repoId": 1466747516,
       "pullRequestNo": 576
+    },
+    {
+      "name": "naitokosuke",
+      "id": 102337893,
+      "comment_id": 7671351695,
+      "created_at": "2026-12-13T11:27:41Z",
+      "repoId": 1466747516,
+      "pullRequestNo": 648
     }
   ]
 }
