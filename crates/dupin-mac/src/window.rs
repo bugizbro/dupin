@@ -28,6 +28,18 @@ pub fn activate() {
     NSApplication::sharedApplication(main).activate();
 }
 
+pub fn return_front_to(pid: i32) {
+    let Some(main) = MainThreadMarker::new() else {
+        return;
+    };
+    if !NSApplication::sharedApplication(main).isActive() {
+        return;
+    }
+    if let Some(app) = objc2_app_kit::NSRunningApplication::runningApplicationWithProcessIdentifier(pid) {
+        app.activateWithOptions(objc2_app_kit::NSApplicationActivationOptions::empty());
+    }
+}
+
 /// # Safety
 ///
 /// `ns_view` must point to a live AppKit `NSView` on the main thread.

@@ -117,6 +117,8 @@ Like Alfred's "Force Keyboard", Dupin switches the keyboard input source while t
 | an identifier | Picks that source                                                                                                                           |
 | `"keep"`      | Leaves the input source alone                                                                                                               |
 
+The panel shows without making Dupin the active app, so the app you were in keeps its menu bar. An input method such as Japanese composes only in the active app, though, so while the panel shows with one selected, whether `"keep"` left it or you switched to it, Dupin makes itself the active app. When the panel hides, the app it opened over comes back to the front, and a paste waits for it before sending ⌘V.
+
 ## Nix
 
 The flake's home-manager module installs Dupin and writes `config.jsonc` from `settings`, with the `$schema` key:

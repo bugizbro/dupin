@@ -62,7 +62,17 @@ fn copy_synchronously(text: &str) -> Result<(), String> {
     })
 }
 
+fn wait_until_inactive() {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_millis(500);
+    while objc2_app_kit::NSRunningApplication::currentApplication().isActive()
+        && std::time::Instant::now() < deadline
+    {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+}
+
 pub fn press(key: u16) -> Result<(), String> {
+    wait_until_inactive();
     for down in [true, false] {
         // SAFETY: A null source is allowed; the event is released after it is posted.
         unsafe {
