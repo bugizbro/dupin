@@ -23,6 +23,7 @@ unsafe extern "C" {
     static kTISPropertyInputSourceID: CFTypeRef;
     static kTISPropertyInputSourceIsASCIICapable: CFTypeRef;
     static kTISPropertyUnicodeKeyLayoutData: CFTypeRef;
+    static kTISNotifySelectedKeyboardInputSourceChanged: CFTypeRef;
     fn LMGetKbdType() -> u8;
     fn UCKeyTranslate(
         layout: *const c_void,
@@ -47,6 +48,64 @@ unsafe extern "C" {
     fn CFArrayGetValueAtIndex(array: CFTypeRef, index: isize) -> CFTypeRef;
     fn CFBooleanGetValue(boolean: CFTypeRef) -> u8;
     fn CFDataGetBytePtr(data: CFTypeRef) -> *const u8;
+    fn CFNotificationCenterGetDistributedCenter() -> CFTypeRef;
+    fn CFNotificationCenterAddObserver(
+        center: CFTypeRef,
+        observer: *const c_void,
+        callback: extern "C" fn(CFTypeRef, *mut c_void, CFTypeRef, *const c_void, CFTypeRef),
+        name: CFTypeRef,
+        object: *const c_void,
+        suspension_behavior: isize,
+    );
+}
+
+const DELIVER_IMMEDIATELY: isize = 4;
+
+thread_local! {
+    static ON_CHANGE: std::cell::RefCell<Option<Box<dyn Fn()>>> = const { std::cell::RefCell::new(None) };
+}
+
+extern "C" fn input_source_changed(
+    _: CFTypeRef,
+    _: *mut c_void,
+    _: CFTypeRef,
+    _: *const c_void,
+    _: CFTypeRef,
+) {
+    ON_CHANGE.with_borrow(|changed| {
+        if let Some(changed) = changed {
+            changed();
+        }
+    });
+}
+
+pub fn observe_changes(changed: impl Fn() + 'static) {
+    if MainThreadMarker::new().is_none() {
+        return;
+    }
+    let first = ON_CHANGE.with_borrow_mut(|slot| slot.replace(Box::new(changed)).is_none());
+    if first {
+        // SAFETY: The distributed center lives for the process; the name is a CFString constant
+        // and the callback only reads a main-thread thread-local.
+        unsafe {
+            CFNotificationCenterAddObserver(
+                CFNotificationCenterGetDistributedCenter(),
+                std::ptr::null(),
+                input_source_changed,
+                kTISNotifySelectedKeyboardInputSourceChanged,
+                std::ptr::null(),
+                DELIVER_IMMEDIATELY,
+            );
+        }
+    }
+}
+
+pub fn current_types_ascii() -> bool {
+    if MainThreadMarker::new().is_none() {
+        return true;
+    }
+    // SAFETY: TIS on the main thread; the copied source is owned by a `Source`.
+    unsafe { Source::owned(TISCopyCurrentKeyboardInputSource()).is_none_or(|source| source.types_ascii()) }
 }
 
 const ANSI_V: u16 = 9;

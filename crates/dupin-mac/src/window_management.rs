@@ -76,6 +76,10 @@ impl Front {
         *self.lock() = Captured::new(displays(main), front);
     }
 
+    pub fn pid(&self) -> Option<i32> {
+        self.lock().target.as_ref().map(|target| target.pid)
+    }
+
     fn lock(&self) -> std::sync::MutexGuard<'_, Captured> {
         self.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
     }

@@ -63,6 +63,7 @@ impl Ui {
         self.shown_at = tx.clock();
         self.force_input_source();
         self.me.show();
+        self.activate_for_input_method();
         if self.session.query().is_empty() {
             self.refresh_default(tx);
         }
@@ -77,6 +78,18 @@ impl Ui {
         }
         self.accessibility_after_close = true;
         self.dismiss(tx);
+    }
+
+    pub(super) fn activate_for_input_method(&mut self) {
+        if !self.shown
+            || self.activated_for_input
+            || rune::tooling::is_headless()
+            || dupin_mac::input_source::current_types_ascii()
+        {
+            return;
+        }
+        self.activated_for_input = true;
+        dupin_mac::window::activate();
     }
 
     fn force_input_source(&mut self) {
@@ -182,6 +195,13 @@ impl Ui {
         }
         if let Some(previous) = self.restore_input.take() {
             previous.restore();
+        }
+        if std::mem::take(&mut self.activated_for_input)
+            && !self.settings_after_close
+            && !self.snapshots_after_close
+            && let Some(pid) = self.front.pid()
+        {
+            dupin_mac::window::return_front_to(pid);
         }
         self.query.clear();
         self.shown = false;

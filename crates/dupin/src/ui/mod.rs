@@ -160,6 +160,7 @@ pub struct Ui {
     pub display_notice: Option<DisplayNotice>,
     input_source: InputSource,
     restore_input: Option<dupin_mac::input_source::Previous>,
+    activated_for_input: bool,
     relaunch: Option<Restart>,
     settings_after_close: bool,
     snapshots_after_close: bool,
@@ -242,6 +243,15 @@ impl Ui {
             }),
         );
         let scripts_watcher = crate::scripts::watch(me.clone());
+        if !rune::tooling::is_headless() {
+            let me = me.clone();
+            dupin_mac::input_source::observe_changes(move || {
+                me.update_if(|ui, _| {
+                    ui.activate_for_input_method();
+                    false
+                });
+            });
+        }
         let front = Arc::new(dupin_mac::window_management::Front::default());
         let bridge = crate::extensions::access::open(crate::extensions::access::Platform {
             scripts: registration.scripts.clone(),
@@ -364,6 +374,7 @@ impl Ui {
             input_source: config.input_source.clone(),
             configuration,
             restore_input: None,
+            activated_for_input: false,
             relaunch: None,
             settings_after_close: false,
             snapshots_after_close: false,
